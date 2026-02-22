@@ -1,0 +1,24 @@
+{
+  "name": "mini-bundler",
+  "version": "1.0.0",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/nickxgrom/mini-bundler.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/nickxgrom/mini-bundler/issues"
+  },
+  "homepage": "https://github.com/nickxgrom/mini-bundler#readme",
+  "description": "",
+  "dependencies": {
+    "acorn": "^8.16.0",
+    "acorn-walk": "^8.3.5"
+  }
+}
