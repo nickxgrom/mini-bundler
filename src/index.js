@@ -1,6 +1,6 @@
 const module1 = require("./module1.js");
 const sleep = require("./module2.js");
-const module3 = require("./module3.js");
+const module3 = require("./folded-modules/module3.js");
 
 console.log("module1", module1.var1);
 console.log("module1", module1.var2);

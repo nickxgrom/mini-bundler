@@ -1,17 +1,19 @@
 const fs = require("fs");
 const path = require("path");
+const { argv } = require("process");
 const acorn = require("acorn");
+const entryPath = path.resolve(__dirname, argv[2] ?? "./src/index.js");
 const walk = require("acorn-walk");
-const entryPath = "entry.js";
 
 let ID = 0;
 
-function createAsset(filename) {
-  const content = fs.readFileSync(path.join(__dirname, filename), "utf-8");
-  const ast = acorn.parse(content, {
+function createAsset(filepath) {
+  const file = fs.readFileSync(filepath, "utf-8");
+  const ast = acorn.parse(file, {
     sourceType: "module",
     ecmaVersion: "latest",
   });
+
   const dependencies = [];
 
   walk.simple(ast, {
@@ -23,60 +25,66 @@ function createAsset(filename) {
   });
 
   return {
-    id: ID++,
-    code: content,
-    filename,
+    filepath,
     dependencies,
+    code: file,
+    id: ID++,
   };
 }
 
 function createGraph() {
-  const entryAsset = createAsset(entryPath);
+  const assets = [createAsset(entryPath)];
 
-  const graph = [entryAsset];
-
-  for (const asset of graph) {
+  for (const asset of assets) {
     asset.mapping = {};
+
     asset.dependencies.forEach((relativePath) => {
-      const child = createAsset(relativePath);
-      graph.push(child);
+      const child = createAsset(
+        path.resolve(path.dirname(asset.filepath), relativePath),
+      );
       asset.mapping[relativePath] = child.id;
+      assets.push(child);
     });
   }
 
-  return graph;
+  return assets;
 }
 
-function createBundle() {
-  const graph = createGraph();
-  let modules = ``;
-  graph.forEach((asset) => {
-    modules += `${asset.id}: [function (require, module, exports) {
-      ${asset.code}
-    },
-    ${JSON.stringify(asset.mapping)},
-  ],`;
-  });
-
-  return `
-  (function(modules) {
+function getIIFE(args) {
+  const iife = function (modules) {
     function require(id) {
-        const [fn, mapping] = modules[id];
+      const [fn, mapping] = modules[id];
 
-        function localRequire(relativePath) {
-            return require(mapping[relativePath]);
-        }
+      function localRequire(name) {
+        return require(mapping[name]);
+      }
 
-        const module = { exports: {} };
+      const module = { exports: {} };
 
-        fn(localRequire, module, module.exports);
+      fn(localRequire, module, module.exports);
 
-        return module.exports;
+      return module.exports;
     }
 
     require(0);
-  })({${modules}});`;
+  };
+
+  return `(${iife.toString()})({${args}})`;
 }
 
-// createBundle();
-console.log(createBundle());
+function bundle() {
+  const graph = createGraph();
+
+  const modules = graph
+    .map((module) => {
+      return `
+        ${module.id}: [function(require, module, exports) {${module.code} }, 
+        ${JSON.stringify(module.mapping)}]`;
+    })
+    .join(",");
+
+  fs.mkdirSync("./dist", { recursive: true });
+  fs.writeFileSync("./dist/bundle.js", getIIFE(modules));
+}
+
+bundle();
