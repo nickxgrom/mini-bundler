@@ -5,6 +5,7 @@ const module3 = require("./folded-modules/module3.js");
 console.log("module1", module1.var1);
 console.log("module1", module1.var2);
 console.log("module1", module1.num);
+console.log("cycle", module1.cycle1);
 
 sleep(10000).then(() => {
   console.log("module2 sleep 10s done");
